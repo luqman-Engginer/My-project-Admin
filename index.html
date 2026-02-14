@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin System - Lab Booking</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 900: '#0c4a6e' }
+          },
+          boxShadow: {
+            'glow': '0 0 15px rgba(14, 165, 233, 0.3)',
+            'pro-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            'nav-active': '0 8px 20px -4px rgba(14, 165, 233, 0.4)', // Shadow khusus menu aktif
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* === BAGIAN UMUM (TIDAK BERUBAH) === */
+    body {
+      background-color: #f8fafc;
+      background-image: radial-gradient(at 0% 0%, #e0f2fe 0%, transparent 50%), radial-gradient(at 100% 100%, #f1f5f9 0%, transparent 50%);
+      color: #334155;
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .hover-glow:hover {
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      color: white;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 15px rgba(14, 165, 233, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background-color: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .input-field:hover {
+      border-color: #94a3b8;
+    }
+
+    .input-field:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15);
+    }
+
+    .input-field:disabled {
+      background-color: #f8fafc;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .animate-slide {
+      animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(10px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-overlay {
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(4px);
+    }
+
+    /* === CUSTOM DROPDOWN STYLE === */
+    .pro-dropdown-menu {
+      position: absolute;
+      z-index: 50;
+      width: 100%;
+      margin-top: 0.5rem;
+      background-color: white;
+      border-radius: 0.75rem;
+      border: 1px solid #f1f5f9;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      padding: 0.5rem;
+      overflow: hidden;
+      max-height: 16rem;
+      overflow-y: auto;
+    }
+
+    .pro-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pro-dropdown-item:hover {
+      background-color: #f0f9ff;
+      color: #0284c7;
+      padding-left: 1.25rem;
+    }
+
+    .pro-dropdown-icon {
+      color: #94a3b8;
+      transition: color 0.2s;
+    }
+
+    .pro-dropdown-item:hover .pro-dropdown-icon {
+      color: #0ea5e9;
+    }
+
+    /* === SIDEBAR BARU YANG LEBIH SEMPURNA === */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      /* Jarak ikon-teks sedikit lebih lega */
+      padding: 0.875rem 1.25rem;
+      border-radius: 1rem;
+      /* Rounded modern */
+      color: #64748b;
+      /* Slate-500 */
+      font-weight: 500;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      /* Smooth elastic transition */
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 1. Efek Hover: Geser Kanan + Background Halus */
+    .nav-item:hover {
+      background: linear-gradient(90deg, #f0f9ff 0%, rgba(255, 255, 255, 0) 100%);
+      color: #0284c7;
+      /* Brand Blue */
+      transform: translateX(5px);
+      /* Motion Geser */
+    }
+
+    /* 2. Efek Ikon: Membesar & Sedikit Miring saat Hover */
+    .nav-item svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      transition: transform 0.3s ease;
+    }
+
+    .nav-item:hover svg {
+      transform: scale(1.15) rotate(3deg);
+      /* Efek Pop */
+      color: #0ea5e9;
+    }
+
+    /* 3. Efek ACTIVE (Menu Terpilih): Gradient Solid + Glow Shadow */
+    .nav-item.active {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 8px 20px -6px rgba(14, 165, 233, 0.5);
+      /* Glow biru */
+      transform: translateX(5px);
+      /* Tetap geser sedikit agar menonjol */
+    }
+
+    .nav-item.active svg {
+      color: white;
+      /* Ikon jadi putih */
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+    }
+
+    /* 4. Efek Tombol Keluar (Spesial Merah) */
+    .btn-logout {
+      transition: all 0.3s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-logout:hover {
+      background-color: #fff1f2;
+      /* Rose-50 */
+      color: #e11d48;
+      /* Rose-600 */
+      border-color: #fecdd3;
+      /* Rose-200 */
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.15);
+    }
+  </style>
+</head>
+
+<body class="antialiased">
+
+  <div id="loginGate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-sm rounded-2xl p-8 shadow-xl hover-glow">
+      <div class="text-center mb-8">
+        <div
+          class="w-14 h-14 bg-sky-100 text-sky-600 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+            stroke="currentColor" class="w-7 h-7">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight">Admin Portal</h1>
+        <p class="text-slate-500 text-sm mt-1">Sistem Manajemen Lab</p>
+      </div>
+
+      <form id="formLogin" class="space-y-5">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 ml-1">Email Akses</label>
+          <input type="email" id="loginEmail" required class="input-field" placeholder="admin@sekolah.sch.id">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 ml-1">Password</label>
+          <input type="password" id="loginPassword" required class="input-field" placeholder="••••••••">
+        </div>
+        <p id="loginError"
+          class="hidden text-xs text-red-600 bg-red-50 p-3 rounded-lg text-center border border-red-100 font-medium">
+        </p>
+        <button type="submit" class="w-full py-3 rounded-xl btn-primary font-semibold text-sm shadow-md">Masuk
+          Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="mainApp" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <aside
+      class="w-full md:w-72 bg-white/90 backdrop-blur-xl border-b md:border-r border-slate-200 z-20 flex flex-col sticky top-0 md:h-screen">
+      <div class="p-6 border-b border-slate-100/50">
+        <h2 class="font-bold text-slate-800 text-lg flex items-center gap-3">
+          <div class="relative flex h-3 w-3">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-sky-500"></span>
+          </div>
+          Website Admin
+        </h2>
+        <p class="text-xs text-slate-400 mt-2 font-mono pl-6" id="sidebarUser">user@id</p>
+      </div>
+
+      <nav class="flex-1 p-5 space-y-2 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full text-left">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+            stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+          </svg>
+          Dashboard
+        </button>
+        <button onclick="switchTab('izinLaptop')" id="nav-izinLaptop" class="nav-item w-full text-left">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+            stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m-9-12V15a2.25 2.25 0 002.25 2.25h9.5A2.25 2.25 0 0019.5 15V5.25m-9-3.75h9.5a2.25 2.25 0 012.25 2.25v9a2.25 2.25 0 01-2.25 2.25h-9.5a2.25 2.25 0 01-2.25-2.25v-9A2.25 2.25 0 0110.5 1.5z" />
+          </svg>
+          Izin Laptop
+        </button>
+        <button onclick="switchTab('listPelanggar')" id="nav-listPelanggar"
+          class="nav-item w-full text-left justify-between">
+          <div class="flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            List Pelanggar
+          </div>
+          <span id="badgePelanggar"
+            class="hidden bg-rose-100 text-rose-600 text-xs font-bold px-2 py-0.5 rounded-full ring-1 ring-rose-200">0</span>
+        </button>
+
+        <div class="mt-8 pt-6 border-t border-slate-100">
+          <div class="text-[10px] uppercase font-bold text-slate-400 px-4 mb-3 tracking-widest">Inventory</div>
+          <button onclick="switchTab('kunciLemari')" id="nav-kunciLemari" class="nav-item w-full text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            Kunci Lemari
+          </button>
+          <button onclick="switchTab('pinjamAlat')" id="nav-pinjamAlat" class="nav-item w-full text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+            Pinjam Alat
+          </button>
+        </div>
+      </nav>
+
+      <div class="p-5 border-t border-slate-100">
+        <button onclick="logout()"
+          class="btn-logout w-full py-2.5 px-4 rounded-xl text-slate-500 font-semibold text-sm flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+            stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+          </svg>
+          Keluar Sistem
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+      <div id="notifArea" class="mb-6"></div>
+      <div id="contentArea" class="animate-slide pb-20"></div>
+    </main>
+  </div>
+
+  <div id="modalDetailKunci" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0" onclick="tutupModalKunci()"></div>
+    <div class="glass-panel rounded-2xl p-6 max-w-lg w-full relative z-10 shadow-2xl hover-glow">
+      <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-800 text-lg">Bukti Foto Lemari</h3>
+        <button onclick="tutupModalKunci()"
+          class="text-slate-400 hover:text-slate-600 transition p-1 rounded-full hover:bg-slate-100">✕</button>
+      </div>
+      <div id="kontenDetailKunci"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DATABASE SISWA & GURU
+    // ==========================================
+    const DATA_SISWA = [
+      { nama: "Ahmad Fulan", kelas: "X RPL 1", laptop: "LP-01" },
+      { nama: "Budi Santoso", kelas: "X RPL 1", laptop: "LP-02" },
+      { nama: "Citra Dewi", kelas: "X RPL 1", laptop: "LP-03" },
+      { nama: "Doni Pratama", kelas: "XI TKJ 2", laptop: "LP-15" },
+      { nama: "Eka Saputra", kelas: "XII MM 1", laptop: "LP-20" },
+    ];
+    const DATA_GURU = ["Pak Budi (Produktif)", "Bu Siti (Matematika)", "Pak Joko (Sarpras)", "Bu Ani (B. Inggris)"];
+    const DATA_ALAT = ["Proyektor Epson", "Kabel HDMI 5m", "Speaker Aktif", "Kamera DSLR Canon", "Tripod Kamera", "Terminal Listrik"];
+
+    // ICONS SVG STRINGS
+    const ICON_USER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 pro-dropdown-icon"><path fill-rule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.602-7.812-1.7a.75.75 0 01-.437-.695z" clip-rule="evenodd" /></svg>`;
+    const ICON_TOOL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 pro-dropdown-icon"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm4.28 10.28a.75.75 0 000-1.06l-3-3a.75.75 0 10-1.06 1.06l1.72 1.72H8.25a.75.75 0 000 1.5h5.69l-1.72 1.72a.75.75 0 101.06 1.06l3-3z" clip-rule="evenodd" /></svg>`;
+
+    // ================= CONFIG & AUTH (TIDAK DIUBAH) =================
+    const EMAIL_WHITELIST = ['admin@smk.go.id', 'guru@smk.go.id', 'lab@smk.go.id', 'luqmanmunggi@gmail.com'];
+    const KEYS = { SESSION: 'adm_sess_v4', IZIN: 'adm_izin_v4', KUNCI: 'adm_kunci_v4', ALAT: 'adm_alat_v4' };
+    const getData = (k) => JSON.parse(localStorage.getItem(k) || '[]');
+    const setData = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    const el = (id) => document.getElementById(id);
+
+    function checkAuth() {
+      const sess = JSON.parse(localStorage.getItem(KEYS.SESSION));
+      if (sess && EMAIL_WHITELIST.includes(sess.email)) {
+        el('loginGate').classList.add('hidden'); el('mainApp').classList.remove('hidden'); el('sidebarUser').innerText = sess.email; switchTab('dashboard'); startMonitor();
+      } else {
+        el('loginGate').classList.remove('hidden'); el('mainApp').classList.add('hidden');
+      }
+    }
+    el('formLogin').onsubmit = (e) => { e.preventDefault(); const email = el('loginEmail').value.trim().toLowerCase(); if (!EMAIL_WHITELIST.includes(email)) { el('loginError').textContent = 'Email tidak terdaftar.'; el('loginError').classList.remove('hidden'); return; } localStorage.setItem(KEYS.SESSION, JSON.stringify({ email })); el('loginError').classList.add('hidden'); checkAuth(); };
+    function logout() { localStorage.removeItem(KEYS.SESSION); location.reload(); }
+
+    // ================= NAVIGATION =================
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-item').forEach(l => { l.classList.remove('active'); if (l.id === `nav-${tabId}`) l.classList.add('active'); });
+      el('contentArea').innerHTML = getTabContent(tabId);
+      bindTabEvents(tabId);
+    }
+
+    // ================= CONTENT GENERATOR =================
+    function getTabContent(tab) {
+      const izin = getData(KEYS.IZIN); const kunci = getData(KEYS.KUNCI); const alat = getData(KEYS.ALAT); const pelanggar = getPelanggarList();
+
+      if (tab === 'dashboard') {
+        return `<div class="mb-8"><h2 class="text-2xl font-bold text-slate-800 tracking-tight">Dashboard</h2><p class="text-slate-500 text-sm font-medium">Ringkasan aktivitas lab hari ini.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">${statCard('Izin Laptop', izin.filter(x => x.status == 'Dipinjam').length, 'text-sky-600 bg-sky-50/50 border-sky-100 hover-glow', 'Laptop')}${statCard('Kunci Lemari', kunci.length, 'text-violet-600 bg-violet-50/50 border-violet-100 hover-glow', 'Kunci')}${statCard('Alat Keluar', alat.filter(x => x.status == 'Dipinjam').length, 'text-orange-600 bg-orange-50/50 border-orange-100 hover-glow', 'Alat')}${statCard('Pelanggaran', pelanggar.length, 'text-rose-600 bg-rose-50/50 border-rose-100 hover-glow', 'Alert')}</div><div class="glass-panel rounded-2xl p-6 hover-glow"><div class="flex justify-between items-center mb-6"><h3 class="font-bold text-slate-800 text-lg">Aktivitas Terkini</h3></div><div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse"><thead class="text-slate-400 font-medium text-xs uppercase bg-slate-50/50 border-b border-slate-100"><tr><th class="p-3 pl-4 rounded-tl-lg">Waktu</th><th class="p-3">Aktivitas</th><th class="p-3">User</th><th class="p-3 rounded-tr-lg">Status</th></tr></thead><tbody class="divide-y divide-slate-50/50">${izin.slice(-5).reverse().map(i => `<tr class="hover:bg-slate-50/80 transition-colors"><td class="p-3 pl-4 text-slate-500 font-mono text-xs">${new Date(i.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td><td class="p-3 font-medium text-slate-700">Pinjam Laptop</td><td class="p-3 text-slate-600">${i.nama}</td><td class="p-3"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border ${i.status == 'Dipinjam' ? 'bg-sky-50 text-sky-600 border-sky-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}">${i.status}</span></td></tr>`).join('')}</tbody></table></div></div>`;
+      }
+      if (tab === 'listPelanggar') {
+        return `<div class="mb-8"><h2 class="text-2xl font-bold text-slate-800">Daftar Pelanggaran</h2><p class="text-slate-500 text-sm">Siswa/Guru yang melewati batas waktu pengembalian.</p></div><div class="glass-panel rounded-2xl overflow-hidden hover-glow"><table class="w-full text-sm text-left"><thead class="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase tracking-wide"><tr><th class="p-4 pl-6">Nama</th><th class="p-4">Barang</th><th class="p-4">Deadline</th><th class="p-4">Telat</th><th class="p-4">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${pelanggar.map(p => `<tr class="hover:bg-rose-50/40 transition"><td class="p-4 pl-6 font-medium text-slate-800">${p.nama} <span class="text-xs text-slate-400 block font-normal mt-0.5">${p.tipe}</span></td><td class="p-4 text-slate-600">${p.barang}</td><td class="p-4 text-rose-600 font-medium">${new Date(p.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td><td class="p-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${hitunTelat(p.deadline)}</span></td><td class="p-4"><button onclick="selesaikanPelanggaran('${p.originType}', ${p.index})" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 hover:border-slate-300 text-xs font-medium shadow-sm transition">Selesaikan</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-12 text-center text-slate-400 italic">Tidak ada pelanggaran aktif.</td></tr>'}</tbody></table></div>`;
+      }
+
+      // --- IZIN LAPTOP (DENGAN DROPDOWN BARU) ---
+      if (tab === 'izinLaptop') {
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-1">
+              <div class="glass-panel rounded-2xl p-6 sticky top-4 hover-glow">
+                <h3 class="font-bold text-slate-800 mb-6 text-lg flex items-center gap-2">
+                    <span class="p-1.5 bg-sky-100 text-sky-600 rounded-lg"><svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
+                    Form Izin Laptop
+                </h3>
+                <form id="formIzin" class="space-y-5" autocomplete="off">
+                  <div class="relative">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Cari Nama Siswa</label>
+                    <input type="text" id="izNama" required class="input-field hover-glow" placeholder="Ketik nama santri...">
+                    <div id="izDropdown" class="hidden pro-dropdown-menu"></div>
+                    <p class="text-[10px] text-sky-500 mt-1.5 ml-1 font-medium flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Otomatis isi data kelas & laptop.</p>
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Kelas</label><input type="text" id="izKelas" readonly class="input-field bg-slate-50 text-slate-500 cursor-not-allowed border-slate-100" placeholder="-"></div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">No. Laptop</label><input type="text" id="izLaptop" readonly class="input-field bg-slate-50 text-slate-500 cursor-not-allowed border-slate-100" placeholder="-"></div>
+                  </div>
+                  <div><label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Deadline Kembali</label><input type="datetime-local" id="izDeadline" required class="input-field hover-glow"></div>
+                  <button type="submit" class="w-full py-3 rounded-xl btn-primary font-semibold text-sm shadow-md mt-2">Simpan Data</button>
+                </form>
+              </div>
+            </div>
+            <div class="lg:col-span-2">
+              <div class="glass-panel rounded-2xl overflow-hidden hover-glow">
+                <div class="p-5 border-b border-slate-100 bg-slate-50/80 flex justify-between items-center backdrop-blur-sm">
+                    <h3 class="font-bold text-slate-700">Peminjaman Aktif</h3><span class="text-xs bg-white border border-slate-200 px-2.5 py-1 rounded-full text-slate-500 font-semibold shadow-sm">${izin.filter(x => x.status == 'Dipinjam').length} Siswa</span>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-500 bg-white border-b border-slate-100 text-xs uppercase font-semibold"><tr><th class="p-4 pl-6">Nama</th><th class="p-4">Laptop</th><th class="p-4">Deadline</th><th class="p-4">Status</th><th class="p-4">Aksi</th></tr></thead><tbody class="divide-y divide-slate-50">${izin.map((x, i) => renderRow(x, i, 'IZIN')).reverse().join('') || '<tr><td colspan="5" class="p-10 text-center text-slate-400 italic">Belum ada data peminjaman.</td></tr>'}</tbody></table></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (tab === 'kunciLemari') return renderKunciLemari(kunci);
+
+      // --- PINJAM ALAT (DENGAN DROPDOWN BARU JUGA) ---
+      if (tab === 'pinjamAlat') {
+        return `
+            <div class="glass-panel rounded-2xl p-6 mb-8 hover-glow max-w-3xl mx-auto">
+                <h3 class="font-bold text-slate-800 mb-6 text-lg flex items-center gap-2"><span class="p-1.5 bg-orange-100 text-orange-600 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" /></svg></span> Peminjaman Alat (Guru/Staff)</h3>
+                <form id="formAlat" class="grid grid-cols-1 md:grid-cols-3 gap-5 items-end" autocomplete="off">
+                    <div class="relative">
+                        <label class="text-xs font-bold text-slate-500 block mb-2 ml-1">Nama Peminjam</label>
+                        <input id="alNama" required class="input-field hover-glow" placeholder="Cari Nama Guru...">
+                        <div id="alNamaDropdown" class="hidden pro-dropdown-menu"></div>
+                    </div>
+                    <div class="relative">
+                        <label class="text-xs font-bold text-slate-500 block mb-2 ml-1">Nama Alat</label>
+                        <input id="alBarang" required class="input-field hover-glow" placeholder="Cari Alat...">
+                         <div id="alBarangDropdown" class="hidden pro-dropdown-menu"></div>
+                    </div>
+                    <div><label class="text-xs font-bold text-slate-500 block mb-2 ml-1">Deadline</label><input type="datetime-local" id="alDeadline" required class="input-field hover-glow"></div>
+                    <button type="submit" class="w-full md:w-auto px-8 py-3 rounded-xl btn-primary text-sm font-semibold shadow-md md:col-span-3">Pinjam</button>
+                </form>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden hover-glow max-w-3xl mx-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50/80 text-slate-500 border-b border-slate-100 text-xs uppercase font-semibold"><tr><th class="p-4 pl-6">Peminjam</th><th class="p-4">Alat</th><th class="p-4">Deadline</th><th class="p-4">Status</th><th class="p-4">Aksi</th></tr></thead><tbody class="divide-y divide-slate-50">${alat.map((x, i) => renderRow(x, i, 'ALAT')).reverse().join('')}</tbody></table></div>
+        `;
+      }
+    }
+
+    // ================= HELPER RENDER FUNCTIONS (TIDAK DIUBAH BANYAK) =================
+    function statCard(label, val, classes, iconText) { return `<div class="glass-panel p-5 rounded-2xl border-l-[6px] ${classes} flex items-center justify-between shadow-sm transition-all duration-300"><div><div class="text-3xl font-bold text-slate-800 tracking-tight">${val}</div><div class="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">${label}</div></div><div class="text-xs font-semibold opacity-40 px-2 py-1 bg-slate-100 rounded">${iconText}</div></div>`; }
+    function renderRow(item, i, type) {
+      const late = isLate(item);
+      const statusBadge = item.status === 'Dipinjam' ? (late ? `<span class="bg-rose-50 text-rose-600 border border-rose-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide">Telat</span>` : `<span class="bg-sky-50 text-sky-600 border border-sky-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide">Dipinjam</span>`) : `<span class="bg-emerald-50 text-emerald-600 border border-emerald-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide">Selesai</span>`;
+      return `<tr class="hover:bg-slate-50 transition"><td class="p-3 pl-6 font-medium text-slate-700">${item.nama} <span class="text-xs text-slate-400 block font-normal">${item.kelas || ''}</span></td><td class="p-3 text-slate-600 font-mono text-xs bg-slate-50/50 rounded inline-block m-2 px-2">${item.laptop || item.barang}</td><td class="p-3 text-xs text-slate-500">${new Date(item.deadline).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td class="p-3">${statusBadge}</td><td class="p-3">${item.status === 'Dipinjam' ? `<button onclick="returnItem('${type}', ${i})" class="text-xs bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-sky-50 hover:text-sky-600 hover:border-sky-200 transition font-medium shadow-sm">Kembalikan</button>` : '-'}</td></tr>`;
+    }
+    function renderKunciLemari(data) { return `<div class="glass-panel rounded-2xl p-8 mb-8 max-w-3xl mx-auto hover-glow"><h3 class="font-bold text-slate-800 mb-6 text-lg border-b border-slate-100 pb-2">Laporan Kunci Lemari</h3><form id="formKunci" class="space-y-6"><div class="flex flex-wrap gap-3">${['Laptop Lengkap', 'Meja Rapih', 'Lampu Mati', 'AC Mati'].map(opt => `<label class="flex items-center gap-3 cursor-pointer bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50 transition group w-full sm:w-auto"><input type="checkbox" name="items" value="${opt}" class="w-4 h-4 text-sky-600 rounded focus:ring-sky-500 border-gray-300"> <span class="text-sm font-medium text-slate-600 group-hover:text-sky-700">${opt}</span></label>`).join('')}</div><div><label class="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Upload Foto Bukti</label><input type="file" id="inpFoto" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 border border-slate-200 rounded-lg"/></div><button type="submit" class="px-8 py-3 rounded-xl btn-primary text-sm font-semibold shadow-md">Simpan Laporan</button></form></div><div class="space-y-4 max-w-3xl mx-auto">${data.map((k, i) => `<div class="glass-panel p-5 rounded-2xl flex justify-between items-center hover:shadow-md transition hover-glow"><div><div class="text-xs font-bold text-slate-400 uppercase mb-1 tracking-wide">${new Date(k.waktu).toLocaleString()}</div><div class="text-sm font-medium text-slate-700">${k.items.join(', ') || '<span class="italic text-slate-400">Tanpa checklist</span>'}</div></div>${k.foto ? `<button onclick="lihatFoto(${i})" class="text-xs bg-white border border-slate-200 px-4 py-2 rounded-lg text-slate-600 hover:text-sky-600 hover:border-sky-200 font-medium shadow-sm transition">Lihat Foto</button>` : ''}</div>`).reverse().join('')}</div>`; }
+
+    // ================= LOGIC EVENTS (UPDATED FOR PRO DROPDOWN) =================
+    function bindTabEvents(tab) {
+      // Fungsi Helper untuk membuat item dropdown "Pro"
+      const createDropdownItem = (text, iconHtml, onClick) => {
+        const item = document.createElement('div');
+        item.className = 'pro-dropdown-item'; // Class baru (flex, padding, hover abu-abu)
+        item.innerHTML = `${iconHtml}<span>${text}</span>`;
+        item.addEventListener('click', onClick);
+        return item;
+      };
+
+      // Fungsi Helper untuk setup input searchable
+      const setupSearchableInput = (inputId, dropdownId, dataArray, iconHtml, onSelect) => {
+        const input = el(inputId);
+        const dropdown = el(dropdownId);
+
+        const filterAndShow = (val) => {
+          dropdown.innerHTML = '';
+          const filtered = dataArray.filter(item => {
+            const text = typeof item === 'string' ? item : item.nama;
+            return text.toLowerCase().includes(val.toLowerCase());
+          });
+
+          if (filtered.length > 0) {
+            filtered.forEach(item => {
+              dropdown.appendChild(createDropdownItem(
+                typeof item === 'string' ? item : item.nama,
+                iconHtml,
+                () => {
+                  input.value = typeof item === 'string' ? item : item.nama;
+                  dropdown.classList.add('hidden');
+                  if (onSelect) onSelect(item);
+                }
+              ));
+            });
+            dropdown.classList.remove('hidden');
+          } else {
+            dropdown.classList.add('hidden');
+          }
+        };
+
+        input.addEventListener('input', (e) => filterAndShow(e.target.value));
+        input.addEventListener('focus', (e) => filterAndShow(e.target.value)); // Tampilkan saat difokus
+
+        // Tutup dropdown saat klik di luar
+        document.addEventListener('click', (e) => {
+          if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.add('hidden');
+          }
+        });
+      };
+
+
+      // --- LOGIKA TAB IZIN LAPTOP ---
+      if (tab === 'izinLaptop') {
+        const inpNama = el('izNama'); const inpKelas = el('izKelas'); const inpLaptop = el('izLaptop'); const inpDeadline = el('izDeadline');
+
+        // Set default deadline
+        const d = new Date(); d.setHours(d.getHours() + 2); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        inpDeadline.value = d.toISOString().slice(0, 16);
+
+        // SETUP DROPDOWN NAMA SISWA
+        setupSearchableInput('izNama', 'izDropdown', DATA_SISWA, ICON_USER, (selectedStudent) => {
+          inpKelas.value = selectedStudent.kelas;
+          inpLaptop.value = selectedStudent.laptop;
+        });
+
+        el('formIzin').onsubmit = (e) => {
+          e.preventDefault();
+          if (!inpKelas.value || !inpLaptop.value) { alert('Silakan pilih nama siswa dari daftar yang tersedia.'); return; }
+          const data = getData(KEYS.IZIN);
+          data.push({ nama: inpNama.value, kelas: inpKelas.value, laptop: inpLaptop.value, deadline: inpDeadline.value, status: 'Dipinjam', createdAt: new Date().toISOString() });
+          setData(KEYS.IZIN, data); switchTab('izinLaptop'); monitorLoop();
+        };
+      }
+
+      // --- LOGIKA TAB PINJAM ALAT (BARU) ---
+      if (tab === 'pinjamAlat') {
+        const inpDeadline = el('alDeadline');
+        const d = new Date(); d.setHours(d.getHours() + 24); // Deadline default 1 hari
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        inpDeadline.value = d.toISOString().slice(0, 16);
+
+        // SETUP DROPDOWN NAMA PEMINJAM (GURU)
+        setupSearchableInput('alNama', 'alNamaDropdown', DATA_GURU, ICON_USER);
+        // SETUP DROPDOWN NAMA ALAT
+        setupSearchableInput('alBarang', 'alBarangDropdown', DATA_ALAT, ICON_TOOL);
+
+        el('formAlat').onsubmit = (e) => {
+          e.preventDefault();
+          const d = getData(KEYS.ALAT);
+          d.push({ nama: el('alNama').value, barang: el('alBarang').value, deadline: el('alDeadline').value, status: 'Dipinjam', createdAt: new Date().toISOString() });
+          setData(KEYS.ALAT, d); switchTab('pinjamAlat'); monitorLoop();
+        };
+      }
+
+      // ... (Logika Kunci Lemari tetap sama) ...
+      if (tab === 'kunciLemari') {
+        el('formKunci').onsubmit = (e) => { e.preventDefault(); const items = Array.from(document.querySelectorAll('input[name="items"]:checked')).map(x => x.value); const file = el('inpFoto').files[0]; const save = (foto) => { const d = getData(KEYS.KUNCI); d.push({ items, foto, waktu: new Date() }); setData(KEYS.KUNCI, d); switchTab('kunciLemari'); }; if (file) { const r = new FileReader(); r.onload = e => save(e.target.result); r.readAsDataURL(file); } else save(null); };
+      }
+    }
+
+    // ================= UTILS (TIDAK DIUBAH) =================
+    function isLate(item) { return item.status === 'Dipinjam' && new Date() > new Date(item.deadline); }
+    function returnItem(type, i) { const k = type === 'IZIN' ? KEYS.IZIN : KEYS.ALAT; const d = getData(k); const realIdx = d.length - 1 - i; d[realIdx].status = 'Kembali'; setData(k, d); switchTab(type === 'IZIN' ? 'izinLaptop' : 'pinjamAlat'); monitorLoop(); }
+    function selesaikanPelanggaran(type, idx) { const k = type === 'IZIN' ? KEYS.IZIN : KEYS.ALAT; const d = getData(k); if (d[idx]) d[idx].status = 'Kembali'; setData(k, d); switchTab('listPelanggar'); monitorLoop(); }
+    function getPelanggarList() { const izin = getData(KEYS.IZIN).map((x, i) => ({ ...x, index: i, originType: 'IZIN', tipe: 'Siswa', barang: x.laptop })); const alat = getData(KEYS.ALAT).map((x, i) => ({ ...x, index: i, originType: 'ALAT', tipe: 'Guru', barang: x.barang })); return [...izin, ...alat].filter(isLate); }
+    function hitunTelat(deadline) { const diff = Date.now() - new Date(deadline).getTime(); const mins = Math.floor(diff / 60000); if (mins < 60) return `${mins}m`; const hrs = Math.floor(mins / 60); return `${hrs}j ${mins % 60}m`; }
+    function monitorLoop() { const pelanggar = getPelanggarList(); const notifArea = el('notifArea'); const badge = el('badgePelanggar'); if (pelanggar.length > 0) { badge.textContent = pelanggar.length; badge.classList.remove('hidden'); notifArea.innerHTML = `<div class="bg-rose-50 border border-rose-100 p-4 rounded-xl flex justify-between items-center animate-slide shadow-sm"><div class="flex items-center gap-4"><div class="bg-rose-100 p-2.5 rounded-full text-rose-600"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg></div><div><p class="text-sm font-bold text-slate-800">Peringatan: ${pelanggar.length} Pelanggaran Aktif</p><p class="text-xs text-slate-500 mt-0.5">Siswa/Guru belum mengembalikan barang melewati deadline.</p></div></div><button onclick="switchTab('listPelanggar')" class="text-xs bg-white border border-rose-200 text-slate-600 px-4 py-2 rounded-lg font-bold hover:text-rose-600 hover:border-rose-300 transition shadow-sm">Cek Detail</button></div>`; } else { badge.classList.add('hidden'); notifArea.innerHTML = ''; } }
+    function startMonitor() { monitorLoop(); setInterval(monitorLoop, 5000); }
+    function lihatFoto(idx) { const d = getData(KEYS.KUNCI); const item = d[d.length - 1 - idx]; if (item && item.foto) { el('kontenDetailKunci').innerHTML = `<img src="${item.foto}" class="w-full rounded-xl border border-slate-200 shadow-sm"><p class="mt-3 text-xs text-slate-500 font-medium flex items-center gap-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Waktu: ${new Date(item.waktu).toLocaleString()}</p>`; el('modalDetailKunci').classList.remove('hidden'); } }
+    function tutupModalKunci() { el('modalDetailKunci').classList.add('hidden'); }
+
+    checkAuth();
+  </script>
+</body>
+
+</html>
